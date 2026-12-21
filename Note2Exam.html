@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Note2Exam — Complete Minimal Student Study Suite</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter & JetBrains Mono Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        .hidden { display: none !important; }
+        body {
+            background-color: #F9FAFB;
+            color: #0F172A;
+        }
+        /* Subtle custom scrollbars */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #F1F5F9; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+        /* Print styles */
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #FFFFFF !important; }
+            .print-break-inside { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- =======================================================================
+         STICKY TOP NAVIGATION BAR
+         ======================================================================= -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-200 no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Brand -->
+            <button type="button" data-tab="home" class="tab-trigger flex items-center gap-2.5 text-left cursor-pointer group">
+                <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm group-hover:bg-indigo-700 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                </div>
+                <span class="text-base font-bold tracking-tight text-slate-900">Note2Exam</span>
+            </button>
+
+            <!-- Always-Visible 4-Tab Segmented Navigation -->
+            <nav aria-label="Primary" class="flex items-center bg-gray-100/90 p-1 rounded-xl border border-gray-200/80 overflow-x-auto max-w-full">
+                <button type="button" data-tab="home" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap cursor-pointer bg-white text-slate-900 shadow-sm">
+                    Home
+                </button>
+                <button type="button" data-tab="questions" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap cursor-pointer text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                    <span>Questions</span>
+                    <span id="navQuestionBadge" class="px-1.5 py-0.5 text-[10px] font-semibold rounded-md bg-indigo-100 text-indigo-700">0</span>
+                </button>
+                <button type="button" data-tab="cheatsheet" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap cursor-pointer text-slate-600 hover:text-slate-900">
+                    Cheatsheet
+                </button>
+                <button type="button" data-tab="mindmap" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap cursor-pointer text-slate-600 hover:text-slate-900">
+                    Mind Map
+                </button>
+            </nav>
+
+            <!-- Right Controls: Engine Badge + API Settings -->
+            <div class="flex items-center gap-2">
+                <span id="engineBadge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                    <span id="engineDot" class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                    <span id="engineBadgeText">Smart Local Engine</span>
+                </span>
+                <button id="openSettingsBtn" type="button" title="API Settings" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white text-slate-700 border border-gray-200 hover:bg-gray-50 hover:text-slate-900 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span class="hidden sm:inline">API Settings</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =======================================================================
+         MAIN CONTENT CONTAINER
+         ======================================================================= -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+
+        <!-- ===================================================================
+             TAB 1: HOME (CLEAN & DISTRACTION-FREE)
+             =================================================================== -->
+        <section id="tab-home" class="tab-panel max-w-3xl mx-auto space-y-6">
+            <!-- Hero -->
+            <div class="text-center space-y-2 pt-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+                    Real-Life Exam Questions &bull; Full-Marks Points &bull; Cheatsheet &bull; Mind Map
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+                    Turn Any Textbook Page into a Complete Exam Pack
+                </h1>
+                <p class="text-sm text-slate-500 max-w-xl mx-auto">
+                    Paste notes or upload a textbook photo &mdash; get an exhaustive exam pack in seconds.
+                </p>
+            </div>
+
+            <!-- Input Card -->
+            <div class="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+                <!-- Textarea Header -->
+                <div class="flex items-center justify-between gap-2">
+                    <label for="notesInput" class="text-sm font-semibold text-slate-800">Textbook Passage or Study Notes</label>
+                    <div class="flex items-center gap-3 text-xs text-slate-500">
+                        <span id="wordCharCounter">0 words &bull; 0 chars</span>
+                        <button id="clearNotesBtn" type="button" class="text-slate-500 hover:text-red-600 font-medium transition-colors cursor-pointer">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Large Clean Textarea -->
+                <textarea
+                    id="notesInput"
+                    rows="10"
+                    placeholder="Paste your chapter text, lecture notes, or textbook paragraphs here...&#10;&#10;Tip: You can also press Ctrl+V to paste a screenshot of your notes directly, or pick a sample chapter below."
+                    class="w-full rounded-xl bg-[#F9FAFB] border border-gray-200 px-4 py-3.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all resize-y leading-relaxed"
+                ></textarea>
+
+                <!-- Compact Image Upload Zone -->
+                <div id="imageDropZone" class="rounded-xl border border-dashed border-gray-300 bg-[#F9FAFB] hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors p-3.5">
+                    <input id="imageFileInput" type="file" accept="image/*,application/pdf" class="hidden" />
+                    <div id="imageUploadPrompt" class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-slate-500 shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold text-slate-700">Upload or Paste Textbook Photo (Optional)</p>
+                                <p class="text-[11px] text-slate-500">Click to browse, drag &amp; drop, or press Ctrl+V (uses Gemini AI key)</p>
+                            </div>
+                        </div>
+                        <button id="browseImageBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-200 text-slate-700 hover:bg-gray-50 transition-colors cursor-pointer">
+                            Choose Image
+                        </button>
+                    </div>
+
+                    <!-- Image Thumbnail Preview -->
+                    <div id="imagePreviewWrap" class="hidden flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img id="imagePreviewThumb" src="" alt="Uploaded notes preview" class="w-14 h-14 object-cover rounded-lg border border-gray-200 bg-white shrink-0" />
+                            <div class="min-w-0">
+                                <p id="imageFileName" class="text-xs font-semibold text-slate-800 truncate">notes-photo.png</p>
+                                <p class="text-[11px] text-emerald-600 font-medium">Image ready for Gemini Vision extraction</p>
+                            </div>
+                        </div>
+                        <button id="removeImageBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 transition-colors cursor-pointer shrink-0">
+                            Remove
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3 One-Click Sample Chapters -->
+                <div class="space-y-2">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Or load a sample chapter to test immediately</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" data-sample="pointers" class="sample-btn px-3 py-2 rounded-xl text-xs font-medium bg-gray-50 text-slate-700 border border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700 transition-colors cursor-pointer">
+                            💻 C Pointers &amp; Memory
+                        </button>
+                        <button type="button" data-sample="electrostatics" class="sample-btn px-3 py-2 rounded-xl text-xs font-medium bg-gray-50 text-slate-700 border border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700 transition-colors cursor-pointer">
+                            ⚡ Electrostatics &amp; Gauss's Law
+                        </button>
+                        <button type="button" data-sample="bio" class="sample-btn px-3 py-2 rounded-xl text-xs font-medium bg-gray-50 text-slate-700 border border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700 transition-colors cursor-pointer">
+                            🌿 Photosynthesis &amp; Respiration
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Inline Status / Notice Banner -->
+                <div id="homeNotice" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-800 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span id="homeNoticeText"></span>
+                </div>
+
+                <!-- Generate CTA -->
+                <button id="generateBtn" type="button" class="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer">
+                    <svg id="generateIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    <svg id="generateSpinner" class="hidden w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span id="generateBtnText">Generate Complete Study Pack</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             TAB 2: QUESTIONS (35–40 EXHAUSTIVE QUESTIONS, SELF-TEST DEFAULT)
+             =================================================================== -->
+        <section id="tab-questions" class="tab-panel hidden space-y-5">
+            <!-- Header -->
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Exhaustive Question Bank</p>
+                    <h2 id="qChapterTitle" class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-0.5">No Study Pack Generated Yet</h2>
+                    <p id="qMetaSubtitle" class="text-xs text-slate-500 mt-1">Self-Test Mode is ON by default &mdash; recall the answer first, then click Reveal Answer.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <span id="reviewedBadge" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Reviewed: 0 / 0
+                    </span>
+                    <button id="revealAllBtn" type="button" disabled class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white text-slate-700 border border-gray-200 hover:bg-gray-50 transition-colors disabled:opacity-40 cursor-pointer">
+                        Reveal All
+                    </button>
+                    <button id="hideAllBtn" type="button" disabled class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white text-slate-700 border border-gray-200 hover:bg-gray-50 transition-colors disabled:opacity-40 cursor-pointer">
+                        Hide All
+                    </button>
+                    <button id="printQuestionsBtn" type="button" disabled class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-900 text-white hover:bg-indigo-600 transition-colors disabled:opacity-40 cursor-pointer">
+                        Print / Export
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sticky Filter & Control Bar -->
+            <div class="sticky top-16 z-20 bg-white/95 backdrop-blur-md border border-gray-200 rounded-2xl p-4 shadow-sm space-y-3 no-print">
+                <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+                    <!-- Search -->
+                    <div class="relative flex-1">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        <input id="qSearchInput" type="text" placeholder="Search questions or answer keywords..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-[#F9FAFB] border border-gray-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500" />
+                    </div>
+
+                    <!-- Type Dropdown -->
+                    <select id="qTypeSelect" class="lg:w-56 px-3 py-2 rounded-xl bg-[#F9FAFB] border border-gray-200 text-xs sm:text-sm text-slate-700 font-medium focus:outline-none focus:bg-white focus:border-indigo-500 cursor-pointer">
+                        <option value="All">All Types (7)</option>
+                        <option value="Fill in the Blanks">Fill in the Blanks</option>
+                        <option value="MCQ">MCQ</option>
+                        <option value="Short Answer">Short Answer</option>
+                        <option value="Long Answer">Long Answer</option>
+                        <option value="Paragraph / Case-Based">Paragraph / Case-Based</option>
+                        <option value="Picture / Diagram-Based">Picture / Diagram-Based</option>
+                        <option value="Numerical / Practice">Numerical / Practice</option>
+                    </select>
+
+                    <!-- Self-Test Toggle Switch -->
+                    <label class="inline-flex items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl bg-[#F9FAFB] border border-gray-200 cursor-pointer select-none shrink-0">
+                        <span class="text-xs font-semibold text-slate-700">Self-Test Mode</span>
+                        <input id="selfTestToggle" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+                    </label>
+                </div>
+
+                <!-- Marks Filter Pills -->
+                <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-gray-100">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1.5">Marks:</span>
+                    <button type="button" data-marks="All" class="marks-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer">All</button>
+                    <button type="button" data-marks="1M" class="marks-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-100 text-slate-600 hover:bg-gray-200 cursor-pointer">1M</button>
+                    <button type="button" data-marks="2M" class="marks-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-100 text-slate-600 hover:bg-gray-200 cursor-pointer">2M</button>
+                    <button type="button" data-marks="3M" class="marks-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-100 text-slate-600 hover:bg-gray-200 cursor-pointer">3M</button>
+                    <button type="button" data-marks="4M" class="marks-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-100 text-slate-600 hover:bg-gray-200 cursor-pointer">4M</button>
+                    <button type="button" data-marks="5M" class="marks-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-100 text-slate-600 hover:bg-gray-200 cursor-pointer">5M</button>
+                    <span id="filteredCountLabel" class="ml-auto text-xs text-slate-500"></span>
+                </div>
+            </div>
+
+            <!-- Question Cards Container -->
+            <div id="questionList" class="space-y-3.5"></div>
+        </section>
+
+        <!-- ===================================================================
+             TAB 3: CHEATSHEET (TOP-TO-BOTTOM SUMMARY + FORMULAS + KEYWORDS)
+             =================================================================== -->
+        <section id="tab-cheatsheet" class="tab-panel hidden space-y-6">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Revision Cheatsheet</p>
+                    <h2 id="csChapterTitle" class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-0.5">No Study Pack Generated Yet</h2>
+                    <p class="text-xs text-slate-500 mt-1">Complete top-to-bottom chapter walkthrough, formula sheet, and exam keywords.</p>
+                </div>
+                <button id="printCheatsheetBtn" type="button" disabled class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-900 text-white hover:bg-indigo-600 transition-colors disabled:opacity-40 cursor-pointer no-print">
+                    Print Cheatsheet
+                </button>
+            </div>
+
+            <div id="cheatsheetEmpty" class="bg-white border border-dashed border-gray-300 rounded-2xl p-10 text-center space-y-3">
+                <p class="text-sm font-semibold text-slate-800">Generate a study pack first to view your Cheatsheet</p>
+                <p class="text-xs text-slate-500 max-w-md mx-auto">Includes a full top-to-bottom summary covering every topic, monospace formula cards, and a 2-column keyword table.</p>
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <button type="button" data-empty-action="home" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-indigo-600 cursor-pointer">Go to Home</button>
+                    <button type="button" data-empty-action="sample" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer">Load Sample &amp; Generate</button>
+                </div>
+            </div>
+
+            <div id="cheatsheetContent" class="hidden space-y-8">
+                <!-- Section 1: Complete Chapter Summary (Top-to-Bottom) -->
+                <div class="space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center">1</span>
+                        <h3 class="text-base font-bold text-slate-900">Complete Chapter Summary (Top-to-Bottom Walkthrough)</h3>
+                    </div>
+                    <div id="summaryContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+
+                <!-- Section 2: Formula & Rules Cheatsheet -->
+                <div class="space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">2</span>
+                        <h3 class="text-base font-bold text-slate-900">Formula &amp; Rules Cheatsheet</h3>
+                    </div>
+                    <div id="formulasContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+
+                <!-- Section 3: Keywords & Must-Remember Facts -->
+                <div class="space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 text-xs font-bold flex items-center justify-center">3</span>
+                        <h3 class="text-base font-bold text-slate-900">Keywords &amp; Must-Remember Facts</h3>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-gray-50 border-b border-gray-200">
+                                        <th class="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-slate-500 w-1/3">Term</th>
+                                        <th class="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Crisp Exam Definition</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="keywordsTableBody" class="divide-y divide-gray-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             TAB 4: MIND MAP (CONCISE 4-LEVEL INTERACTIVE HORIZONTAL TREE)
+             =================================================================== -->
+        <section id="tab-mindmap" class="tab-panel hidden space-y-5">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Visual Memory Tree</p>
+                    <h2 id="mmChapterTitle" class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-0.5">No Study Pack Generated Yet</h2>
+                    <p class="text-xs text-slate-500 mt-1">Concise 4-level hierarchy: Chapter &rarr; Main Topics &rarr; Sub-Topics &rarr; Key Takeaways. Click branches to collapse/expand.</p>
+                </div>
+                <!-- Toolbar -->
+                <div class="flex flex-wrap items-center gap-1.5 no-print">
+                    <button id="mmZoomInBtn" type="button" disabled class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-slate-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer">Zoom In (+)</button>
+                    <button id="mmZoomOutBtn" type="button" disabled class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-slate-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer">Zoom Out (-)</button>
+                    <button id="mmResetBtn" type="button" disabled class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-200 text-slate-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer">Reset View</button>
+                    <button id="mmExpandAllBtn" type="button" disabled class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-200 text-slate-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer">Expand All</button>
+                    <button id="mmCollapseAllBtn" type="button" disabled class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-200 text-slate-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer">Collapse All</button>
+                    <button id="mmPrintBtn" type="button" disabled class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-indigo-600 disabled:opacity-40 cursor-pointer">Print Mind Map</button>
+                </div>
+            </div>
+
+            <div id="mindmapEmpty" class="bg-white border border-dashed border-gray-300 rounded-2xl p-10 text-center space-y-3">
+                <p class="text-sm font-semibold text-slate-800">Generate a study pack first to explore the Mind Map</p>
+                <p class="text-xs text-slate-500 max-w-md mx-auto">Every branch is kept crisp (2–6 words) with smooth SVG connectors so you can memorize the entire chapter at a glance.</p>
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <button type="button" data-empty-action="home" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-indigo-600 cursor-pointer">Go to Home</button>
+                    <button type="button" data-empty-action="sample" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer">Load Sample &amp; Generate</button>
+                </div>
+            </div>
+
+            <!-- Scrollable & Zoomable Mind Map Viewport -->
+            <div id="mindmapViewport" class="hidden bg-white border border-gray-200 rounded-2xl shadow-sm overflow-auto min-h-[520px] max-h-[75vh] p-6 relative">
+                <div id="mindmapStage" class="relative inline-block origin-top-left transition-transform duration-150">
+                    <svg id="mindmapSvg" class="absolute inset-0 pointer-events-none" style="overflow: visible;"></svg>
+                    <div id="mindmapTree" class="relative z-10 flex items-center"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- =======================================================================
+         API SETTINGS MODAL
+         ======================================================================= -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 no-print">
+        <div class="w-full max-w-md bg-white border border-gray-200 rounded-2xl p-6 shadow-xl space-y-5">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">API &amp; Engine Settings</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Optional Gemini API key for live AI &amp; photo scanning</p>
+                </div>
+                <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-gray-100 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Current Mode Info -->
+            <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">
+                <span class="text-xs font-medium text-slate-600">Current Active Engine</span>
+                <span id="modalEngineStatus" class="text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded-full">Smart Local Engine</span>
+            </div>
+
+            <!-- API Key Field -->
+            <div class="space-y-2">
+                <label for="apiKeyInput" class="block text-xs font-semibold text-slate-700">Gemini API Key (from aistudio.google.com)</label>
+                <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#F9FAFB] border border-gray-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500" />
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                    Stored only in your browser's <code class="font-mono text-slate-700">localStorage</code>. Without a key, Note2Exam automatically uses the built-in <strong>Smart Local Engine</strong> offline with zero setup.
+                </p>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <button id="clearApiKeyBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 transition-colors cursor-pointer">
+                    Clear Key
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="cancelSettingsBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-medium bg-gray-100 text-slate-700 hover:bg-gray-200 transition-colors cursor-pointer">
+                        Cancel
+                    </button>
+                    <button id="saveSettingsBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors cursor-pointer">
+                        Save Key
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================================
+         TOAST NOTIFICATION
+         ======================================================================= -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 translate-y-20 opacity-0 pointer-events-none transition-all duration-300 no-print">
+        <div class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="toastText">Done</span>
+        </div>
+    </div>
+
+    <!-- =======================================================================
+         APPLICATION SCRIPT
+         ======================================================================= -->
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // =====================================================================
+        // STORAGE & STATE
+        // =====================================================================
+        const STORAGE_API_KEY = 'note2exam_gemini_api_key';
+        const GEMINI_MODEL = 'gemini-3.8-flash';
+
+        const state = {
+            activeTab: 'home',
+            imageBase64: null,
+            imageMimeType: null,
+            kit: null,
+            marksFilter: 'All',
+            typeFilter: 'All',
+            searchQuery: '',
+            selfTestMode: true,
+            reviewedIds: new Set(),
+            mapZoom: 1,
+            collapsedNodes: new Set()
+        };
+
+        // =====================================================================
+        // 3 SAMPLE CHAPTERS FOR IMMEDIATE TESTING
+        // =====================================================================
+        const SAMPLE_CHAPTERS = {
+            pointers: `Pointers and Dynamic Memory Management in C
+
+A pointer is defined as a special variable that stores the memory address of another variable rather than storing a direct value. Every variable in C occupies a unique address in RAM. The address-of operator (&) returns the memory address of a variable, while the dereference operator (*) accesses or modifies the value stored at that address. Syntax: int *ptr = &x;
+
+Pointer Arithmetic and Arrays: Adding 1 to a pointer (ptr + 1) does not add 1 byte; instead, it advances the pointer by sizeof(data_type) bytes. For example, if an int pointer holds address 1000 and sizeof(int) = 4 bytes, then ptr + 1 points to address 1004. Because an array name arr decays to a constant pointer to its first element (&arr[0]), pointers can traverse arrays efficiently using *(arr + i).
+
+Call by Value vs. Call by Reference: In call by value, a copy of the argument is passed to a function, so modifying the parameter does not affect the original variable. In call by reference, the memory address (&x) is passed to pointer parameters (*p), allowing the function to directly modify the caller's original variable (e.g., swapping two numbers) and avoiding copying large structs.
+
+NULL, Wild, Void, and Dangling Pointers: A NULL pointer points to address 0 (nothing) and prevents accidental memory access. A wild pointer is an uninitialized pointer containing a random garbage address, causing undefined behavior or a segmentation fault. A void pointer (void *p) is a generic pointer that can hold the address of any data type but must be typecast before dereferencing. A dangling pointer points to memory already freed via free(); setting ptr = NULL after free(ptr) prevents it.
+
+Memory Layout and Dynamic Allocation (<stdlib.h>): A C program's memory is divided into Code/Text segment, Global/Static segment, Stack (local variables and function calls), and Heap (dynamic memory). C provides four heap functions: malloc(size) allocates an uninitialized block; calloc(n, size) allocates n zero-initialized blocks; realloc(ptr, new_size) resizes an existing block; and free(ptr) releases memory back to the OS. Failing to call free() causes a memory leak.`,
+
+            electrostatics: `Electrostatics and Gauss's Law
+
+Electric Charge and Quantization: Electric charge is a fundamental scalar property of matter that causes it to experience a force in an electromagnetic field. Charge is conserved and quantized: any observable charge q is an integral multiple of elementary charge e, given by q = n * e where e = 1.6 * 10^-19 C. Like charges repel while unlike charges attract.
+
+Coulomb's Law: Coulomb's Law states that the electrostatic force F between two stationary point charges q1 and q2 separated by distance r in vacuum is directly proportional to the product of the charges and inversely proportional to the square of the distance between them: F = (1 / (4 * pi * ε0)) * (q1 * q2) / r^2, where ε0 = 8.854 * 10^-12 C^2/(N·m^2) and k = 9 * 10^9 N·m^2/C^2.
+
+Electric Field and Electric Dipole: Electric field intensity E at a point is the electrostatic force experienced per unit positive test charge: E = F / q0, measured in N/C or V/m. Electric field lines originate from positive charges, terminate on negative charges, and never intersect. An electric dipole consists of two equal and opposite charges (+q and -q) separated by distance 2a, with dipole moment p = q * 2a directed from -q to +q. Torque on a dipole in uniform field E is τ = p * E * sin(θ).
+
+Electric Flux and Gauss's Law: Electric flux Φ through a surface is the number of electric field lines passing normally through it: Φ = E * A * cos(θ), measured in N·m^2/C. Gauss's Law states that the total electric flux through any closed Gaussian surface equals 1/ε0 times the net enclosed charge q_enclosed: Φ = q_enclosed / ε0.
+
+Applications of Gauss's Law: For an infinitely long uniformly charged wire with linear charge density λ, E = λ / (2 * pi * ε0 * r). For an infinite plane sheet with surface charge density σ, E = σ / (2 * ε0) (independent of distance). Inside a uniformly charged thin spherical shell, enclosed charge is zero, so E = 0 inside.
+
+Electric Potential and Equipotential Surfaces: Electric potential V at a point is the work done per unit positive test charge in bringing it from infinity to that point: V = W / q0 = (1 / (4 * pi * ε0)) * (q / r), measured in Volts (J/C). An equipotential surface has the same potential at every point; no work is done in moving a charge along it, and electric field lines are always perpendicular to equipotential surfaces.`,
+
+            bio: `Photosynthesis and Cellular Respiration
+
+Overview of Photosynthesis: Photosynthesis is the anabolic process by which green plants, algae, and cyanobacteria convert light energy into chemical energy stored in glucose. Overall equation: 6CO2 + 6H2O + Light Energy -> C6H12O6 + 6O2. It takes place inside chloroplasts, which contain thylakoids (stacked into grana) and a fluid-filled stroma.
+
+Light-Dependent Reactions: Occur in the thylakoid membranes of chloroplasts. Chlorophyll absorbs light energy (mainly red and blue wavelengths) to excite electrons in Photosystem II (P680) and Photosystem I (P700). Photolysis of water splits H2O into O2, H+ ions, and electrons. Non-cyclic photophosphorylation produces ATP, NADPH, and O2 gas.
+
+Calvin Cycle (Light-Independent Reactions): Occurs in the stroma of chloroplasts and does not require direct light. It has three stages: Carbon Fixation (CO2 combines with RuBP catalyzed by RuBisCO to form 3-PGA), Reduction (ATP and NADPH convert 3-PGA into G3P), and Regeneration of RuBP. Producing 1 molecule of glucose requires 6 CO2, 18 ATP, and 12 NADPH.
+
+C3 vs. C4 Plants: In C3 plants (e.g., rice, wheat), the first stable product is 3-PGA (3-carbon), and they suffer from photorespiration in hot, dry climates. In C4 plants (e.g., maize, sugarcane), CO2 is initially fixed by PEP carboxylase into oxaloacetate (4-carbon) in mesophyll cells, then transported to bundle-sheath cells (Kranz anatomy), minimizing photorespiration.
+
+Glycolysis and Krebs Cycle: Cellular respiration is the catabolic breakdown of glucose to release ATP: C6H12O6 + 6O2 -> 6CO2 + 6H2O + 36-38 ATP. Glycolysis occurs in the cytoplasm (anaerobic) and splits 1 glucose into 2 pyruvate, yielding a net of 2 ATP and 2 NADH. In the mitochondrial matrix, pyruvate is converted to Acetyl-CoA, which enters the Krebs Cycle (Citric Acid Cycle), generating 2 ATP, 6 NADH, 2 FADH2, and 4 CO2 per glucose.
+
+Electron Transport Chain (ETC) and ATP Yield: Located in the inner mitochondrial membrane (cristae), the ETC transfers electrons from NADH and FADH2 to oxygen (the final electron acceptor, forming H2O). Proton pumping creates an electrochemical gradient that drives ATP synthase (chemiosmosis), producing ~32–34 ATP. Total aerobic yield is 36–38 ATP per glucose, compared to only 2 ATP in anaerobic fermentation.`
+        };
+
+        // =====================================================================
+        // DOM REFERENCES
+        // =====================================================================
+        const navTabs = document.querySelectorAll('.nav-tab');
+        const tabPanels = document.querySelectorAll('.tab-panel');
+        const navQuestionBadge = document.getElementById('navQuestionBadge');
+        const engineBadgeText = document.getElementById('engineBadgeText');
+        const engineDot = document.getElementById('engineDot');
+        const modalEngineStatus = document.getElementById('modalEngineStatus');
+
+        // Home
+        const notesInput = document.getElementById('notesInput');
+        const wordCharCounter = document.getElementById('wordCharCounter');
+        const clearNotesBtn = document.getElementById('clearNotesBtn');
+        const imageDropZone = document.getElementById('imageDropZone');
+        const imageFileInput = document.getElementById('imageFileInput');
+        const browseImageBtn = document.getElementById('browseImageBtn');
+        const imageUploadPrompt = document.getElementById('imageUploadPrompt');
+        const imagePreviewWrap = document.getElementById('imagePreviewWrap');
+        const imagePreviewThumb = document.getElementById('imagePreviewThumb');
+        const imageFileName = document.getElementById('imageFileName');
+        const removeImageBtn = document.getElementById('removeImageBtn');
+        const homeNotice = document.getElementById('homeNotice');
+        const homeNoticeText = document.getElementById('homeNoticeText');
+        const generateBtn = document.getElementById('generateBtn');
+        const generateIcon = document.getElementById('generateIcon');
+        const generateSpinner = document.getElementById('generateSpinner');
+        const generateBtnText = document.getElementById('generateBtnText');
+
+        // Questions
+        const qChapterTitle = document.getElementById('qChapterTitle');
+        const reviewedBadge = document.getElementById('reviewedBadge');
+        const revealAllBtn = document.getElementById('revealAllBtn');
+        const hideAllBtn = document.getElementById('hideAllBtn');
+        const printQuestionsBtn = document.getElementById('printQuestionsBtn');
+        const qSearchInput = document.getElementById('qSearchInput');
+        const qTypeSelect = document.getElementById('qTypeSelect');
+        const selfTestToggle = document.getElementById('selfTestToggle');
+        const marksPills = document.querySelectorAll('.marks-pill');
+        const filteredCountLabel = document.getElementById('filteredCountLabel');
+        const questionList = document.getElementById('questionList');
+
+        // Cheatsheet / Summary
+        const csChapterTitle = document.getElementById('csChapterTitle');
+        const printCheatsheetBtn = document.getElementById('printCheatsheetBtn');
+        const cheatsheetEmpty = document.getElementById('cheatsheetEmpty');
+        const cheatsheetContent = document.getElementById('cheatsheetContent');
+        const summaryContainer = document.getElementById('summaryContainer');
+        const formulasContainer = document.getElementById('formulasContainer');
+        const keywordsTableBody = document.getElementById('keywordsTableBody');
+
+        // Mind Map
+        const mmChapterTitle = document.getElementById('mmChapterTitle');
+        const mmZoomInBtn = document.getElementById('mmZoomInBtn');
+        const mmZoomOutBtn = document.getElementById('mmZoomOutBtn');
+        const mmResetBtn = document.getElementById('mmResetBtn');
+        const mmExpandAllBtn = document.getElementById('mmExpandAllBtn');
+        const mmCollapseAllBtn = document.getElementById('mmCollapseAllBtn');
+        const mmPrintBtn = document.getElementById('mmPrintBtn');
+        const mindmapEmpty = document.getElementById('mindmapEmpty');
+        const mindmapViewport = document.getElementById('mindmapViewport');
+        const mindmapStage = document.getElementById('mindmapStage');
+        const mindmapSvg = document.getElementById('mindmapSvg');
+        const mindmapTree = document.getElementById('mindmapTree');
+
+        // Settings Modal & Toast
+        const openSettingsBtn = document.getElementById('openSettingsBtn');
+        const settingsModal = document.getElementById('settingsModal');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const cancelSettingsBtn = document.getElementById('cancelSettingsBtn');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const toast = document.getElementById('toast');
+        const toastText = document.getElementById('toastText');
+        let toastTimer = null;
+
+        // =====================================================================
+        // HELPERS
+        // =====================================================================
+        function getApiKey() {
+            try {
+                return (localStorage.getItem(STORAGE_API_KEY) || '').trim();
+            } catch {
+                return '';
+            }
+        }
+
+        function saveApiKey(val) {
+            try {
+                if (val) localStorage.setItem(STORAGE_API_KEY, val);
+                else localStorage.removeItem(STORAGE_API_KEY);
+            } catch {
+                // Ignore storage errors on restricted file:// environments
+            }
+        }
+
+        function updateEngineBadges() {
+            const hasKey = Boolean(getApiKey());
+            if (hasKey) {
+                engineBadgeText.textContent = 'Gemini 3.8 Flash';
+                engineDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+                modalEngineStatus.textContent = 'Gemini 3.8 Flash (Ready)';
+                modalEngineStatus.className = 'text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full';
+            } else {
+                engineBadgeText.textContent = 'API Key Required';
+                engineDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+                modalEngineStatus.textContent = 'No API Key Set';
+                modalEngineStatus.className = 'text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full';
+            }
+        }
+
+        function showToast(msg) {
+            toastText.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+            }, 2800);
+        }
+
+        function setHomeNotice(msg, isError = false) {
+            if (!msg) {
+                homeNotice.classList.add('hidden');
+                homeNoticeText.textContent = '';
+                return;
+            }
+            homeNoticeText.textContent = msg;
+            homeNotice.classList.remove('hidden', 'bg-amber-50', 'border-amber-200', 'text-amber-800', 'bg-red-50', 'border-red-200', 'text-red-800');
+            if (isError) {
+                homeNotice.classList.add('bg-red-50', 'border-red-200', 'text-red-800');
+            } else {
+                homeNotice.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+            }
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str == null ? '' : String(str);
+            return div.innerHTML;
+        }
+
+        function formatBoldTerms(str) {
+            const safe = escapeHtml(str);
+            return safe.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>');
+        }
+
+        function updateWordCount() {
+            const text = notesInput.value.trim();
+            const words = text ? text.split(/\s+/).length : 0;
+            const chars = notesInput.value.length;
+            wordCharCounter.textContent = `${words} words • ${chars} chars`;
+        }
+
+        function setLoading(isLoading) {
+            generateBtn.disabled = isLoading;
+            generateIcon.classList.toggle('hidden', isLoading);
+            generateSpinner.classList.toggle('hidden', !isLoading);
+            generateBtnText.textContent = isLoading
+                ? 'Analyzing with Gemini 3.8 Flash...'
+                : 'Generate Complete Study Pack';
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            tabPanels.forEach(panel => {
+                panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+            });
+            navTabs.forEach(btn => {
+                const active = btn.dataset.tab === tabName;
+                if (active) {
+                    btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                    btn.classList.remove('text-slate-600');
+                } else {
+                    btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                    btn.classList.add('text-slate-600');
+                }
+            });
+            if (tabName === 'mindmap' && state.kit) {
+                requestAnimationFrame(() => drawMindMapConnectors());
+            }
+        }
+
+        // =====================================================================
+        // IMAGE UPLOAD HANDLING
+        // =====================================================================
+        function handleImageFile(file) {
+            if (!file || !file.type.startsWith('image/')) {
+                setHomeNotice('Please upload a valid image file (PNG, JPG, WEBP).', true);
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target.result;
+                const commaIdx = dataUrl.indexOf(',');
+                state.imageBase64 = commaIdx !== -1 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+                state.imageMimeType = file.type || 'image/png';
+                imagePreviewThumb.src = dataUrl;
+                imageFileName.textContent = file.name || 'pasted-notes.png';
+                imageUploadPrompt.classList.add('hidden');
+                imagePreviewWrap.classList.remove('hidden');
+                setHomeNotice(null);
+                showToast('Image attached for Gemini Vision!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearImage() {
+            state.imageBase64 = null;
+            state.imageMimeType = null;
+            imageFileInput.value = '';
+            imagePreviewThumb.src = '';
+            imagePreviewWrap.classList.add('hidden');
+            imageUploadPrompt.classList.remove('hidden');
+        }
+
+        // =====================================================================
+        // REAL GEMINI 3.8 FLASH API CALL WITH STRICT JSON RESPONSE SCHEMA
+        // =====================================================================
+        const STUDY_PACK_RESPONSE_SCHEMA = {
+            type: 'OBJECT',
+            properties: {
+                chapterTitle: { type: 'STRING' },
+                summary: {
+                    type: 'OBJECT',
+                    properties: {
+                        overview: { type: 'STRING' },
+                        keyTakeaways: {
+                            type: 'ARRAY',
+                            items: { type: 'STRING' }
+                        },
+                        actionItems: {
+                            type: 'ARRAY',
+                            items: { type: 'STRING' }
+                        }
+                    },
+                    required: ['overview', 'keyTakeaways', 'actionItems']
+                },
+                formulas: {
+                    type: 'ARRAY',
+                    items: {
+                        type: 'OBJECT',
+                        properties: {
+                            title: { type: 'STRING' },
+                            expression: { type: 'STRING' },
+                            note: { type: 'STRING' }
+                        },
+                        required: ['title', 'expression', 'note']
+                    }
+                },
+                keywords: {
+                    type: 'ARRAY',
+                    items: {
+                        type: 'OBJECT',
+                        properties: {
+                            term: { type: 'STRING' },
+                            definition: { type: 'STRING' }
+                        },
+                        required: ['term', 'definition']
+                    }
+                },
+                mindMap: {
+                    type: 'OBJECT',
+                    properties: {
+                        root: { type: 'STRING' },
+                        branches: {
+                            type: 'ARRAY',
+                            items: {
+                                type: 'OBJECT',
+                                properties: {
+                                    topic: { type: 'STRING' },
+                                    subtopics: {
+                                        type: 'ARRAY',
+                                        items: { type: 'STRING' }
+                                    }
+                                },
+                                required: ['topic', 'subtopics']
+                            }
+                        }
+                    },
+                    required: ['root', 'branches']
+                },
+                questions: {
+                    type: 'ARRAY',
+                    items: {
+                        type: 'OBJECT',
+                        properties: {
+                            marks: {
+                                type: 'STRING',
+                                enum: ['1M', '2M', '3M', '4M', '5M']
+                            },
+                            type: {
+                                type: 'STRING',
+                                enum: [
+                                    'Fill in the Blanks',
+                                    'MCQ',
+                                    'Short Answer',
+                                    'Long Answer',
+                                    'Paragraph / Case-Based',
+                                    'Picture / Diagram-Based',
+                                    'Numerical / Practice'
+                                ]
+                            },
+                            realLifeScenario: { type: 'STRING' },
+                            question: { type: 'STRING' },
+                            options: {
+                                type: 'ARRAY',
+                                items: { type: 'STRING' }
+                            },
+                            answer: { type: 'STRING' },
+                            explanation: { type: 'STRING' }
+                        },
+                        required: ['marks', 'type', 'realLifeScenario', 'question', 'options', 'answer', 'explanation']
+                    }
+                }
+            },
+            required: ['chapterTitle', 'summary', 'formulas', 'keywords', 'mindMap', 'questions']
+        };
+
+        async function generateWithGemini(rawText, apiKey) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+            const systemPrompt = `You are an expert university professor, exam paper designer, and instructional strategist.
+Analyze the user's study notes (and/or uploaded image) thoroughly and generate a complete, high-precision study pack strictly matching the JSON schema.
+
+RULES:
+1. summary:
+   - overview: A clear, comprehensive 3–5 sentence walkthrough covering the entire text from start to finish.
+   - keyTakeaways: 6–10 crisp, exam-worthy bullet points (use **bold** for key terms).
+   - actionItems: 4–6 concrete study or practical application steps a student should execute to master this topic.
+2. formulas:
+   - Extract EVERY formula, equation, syntax rule, or core principle mentioned in the text (if none exist, include 3–4 core rules/frameworks).
+3. keywords:
+   - Extract 8–14 critical terms with crisp, exam-ready definitions.
+4. mindMap:
+   - root: Short chapter title (2–4 words max).
+   - branches: Exactly 4 to 6 main branches.
+   - topic: Short branch label (2–5 words max).
+   - subtopics: 3 to 5 concise leaf labels per branch (2–5 words max each). NEVER write long sentences in mindMap nodes.
+5. questions:
+   - Generate 15 to 20 high-quality, practical, scenario-based "real-life" application questions—NO generic textbook trivia.
+   - Distribute across marks (1M, 2M, 3M, 4M, 5M) and types (MCQ, Short Answer, Long Answer, Paragraph / Case-Based, Numerical / Practice, Fill in the Blanks, Picture / Diagram-Based).
+   - realLifeScenario: A realistic 1–3 sentence workplace, lab, engineering, medical, or everyday scenario grounding the question.
+   - options: Provide 4 options ("A) ...", "B) ...", "C) ...", "D) ...") for MCQ questions; return an empty array [] for non-MCQ questions.
+   - answer: The exact, direct correct answer.
+   - explanation: A clear, point-by-point explanation showing WHY the answer works in that real-life scenario (use **bold** for key concepts).`;
+
+            const parts = [
+                {
+                    text: systemPrompt + (rawText
+                        ? `\n\nUSER STUDY MATERIAL:\n${rawText}`
+                        : '\n\nExtract and analyze all study material from the attached image.')
+                }
+            ];
+
+            if (state.imageBase64) {
+                parts.push({
+                    inlineData: {
+                        mimeType: state.imageMimeType || 'image/png',
+                        data: state.imageBase64
+                    }
+                });
+            }
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts }],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        responseSchema: STUDY_PACK_RESPONSE_SCHEMA,
+                        temperature: 0.35,
+                        maxOutputTokens: 8192
+                    }
+                })
+            });
+
+            if (!response.ok) {
+                let errMsg = `Gemini API error (HTTP ${response.status})`;
+                try {
+                    const errData = await response.json();
+                    if (errData?.error?.message) {
+                        errMsg = `Gemini API Error: ${errData.error.message}`;
+                    }
+                } catch {
+                    // Keep default HTTP message
+                }
+                throw new Error(errMsg);
+            }
+
+            const data = await response.json();
+            const candidate = data?.candidates?.[0];
+            const textOut = candidate?.content?.parts?.[0]?.text;
+
+            if (!textOut) {
+                const finishReason = candidate?.finishReason || 'UNKNOWN';
+                throw new Error(`Gemini returned an empty response (finishReason: ${finishReason}).`);
+            }
+
+            try {
+                return JSON.parse(textOut);
+            } catch {
+                const cleaned = textOut
+                    .replace(/^```json\s*/i, '')
+                    .replace(/^```\s*/i, '')
+                    .replace(/\s*```$/i, '')
+                    .trim();
+                return JSON.parse(cleaned);
+            }
+        }
+
+        // =====================================================================
+        // GENERATE ORCHESTRATOR
+        // =====================================================================
+        async function handleGenerate() {
+            const rawText = notesInput.value.trim();
+            if (!rawText && !state.imageBase64) {
+                setHomeNotice('Please paste your study notes, upload a photo, or click a sample chapter above.', true);
+                return;
+            }
+
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                setHomeNotice('Gemini API key is required to generate real summaries, mind maps, and scenario questions. Add your free key in API Settings (top-right).', true);
+                openSettings();
+                return;
+            }
+
+            setHomeNotice(null);
+            setLoading(true);
+
+            try {
+                const kit = await generateWithGemini(rawText, apiKey);
+
+                // Reset filters & view state
+                state.selfTestMode = true;
+                selfTestToggle.checked = true;
+                state.reviewedIds = new Set();
+                state.marksFilter = 'All';
+                state.typeFilter = 'All';
+                state.searchQuery = '';
+                state.collapsedNodes = new Set();
+                state.mapZoom = 1;
+                qSearchInput.value = '';
+                qTypeSelect.value = 'All';
+
+                // Normalize response defensively
+                kit.chapterTitle = kit.chapterTitle || 'Study Pack';
+                kit.summary = {
+                    overview: kit.summary?.overview || 'No overview returned.',
+                    keyTakeaways: Array.isArray(kit.summary?.keyTakeaways) ? kit.summary.keyTakeaways : [],
+                    actionItems: Array.isArray(kit.summary?.actionItems) ? kit.summary.actionItems : []
+                };
+                kit.formulas = Array.isArray(kit.formulas) ? kit.formulas : [];
+                kit.keywords = Array.isArray(kit.keywords) ? kit.keywords : [];
+                kit.mindMap = {
+                    root: kit.mindMap?.root || kit.chapterTitle,
+                    branches: Array.isArray(kit.mindMap?.branches) ? kit.mindMap.branches : []
+                };
+                kit.questions = (Array.isArray(kit.questions) ? kit.questions : []).map((q, idx) => ({
+                    id: idx + 1,
+                    marks: q.marks || '2M',
+                    type: q.type || 'Short Answer',
+                    realLifeScenario: q.realLifeScenario || '',
+                    question: q.question || 'Application Question',
+                    options: Array.isArray(q.options) ? q.options : [],
+                    answer: q.answer || '',
+                    explanation: q.explanation || '',
+                    revealed: false
+                }));
+
+                state.kit = kit;
+                navQuestionBadge.textContent = kit.questions.length;
+
+                renderQuestions();
+                renderCheatsheet();
+                renderMindMap();
+                switchTab('questions');
+                showToast(`Generated ${kit.questions.length} scenario questions, Summary & Mind Map!`);
+            } catch (err) {
+                console.error('Generation failed:', err);
+                setHomeNotice(err.message || 'Failed to generate study pack. Please check your API key and try again.', true);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // =====================================================================
+        // RENDER TAB 2: REAL-LIFE SCENARIO QUESTIONS
+        // =====================================================================
+        function updateQuestionControls() {
+            const hasKit = Boolean(state.kit && state.kit.questions.length);
+            revealAllBtn.disabled = !hasKit;
+            hideAllBtn.disabled = !hasKit;
+            printQuestionsBtn.disabled = !hasKit;
+
+            if (hasKit) {
+                reviewedBadge.classList.remove('hidden');
+                reviewedBadge.textContent = `Reviewed: ${state.reviewedIds.size} / ${state.kit.questions.length}`;
+            } else {
+                reviewedBadge.classList.add('hidden');
+            }
+
+            marksPills.forEach(btn => {
+                const active = btn.dataset.marks === state.marksFilter;
+                btn.className = active
+                    ? 'marks-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer'
+                    : 'marks-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-100 text-slate-600 hover:bg-gray-200 cursor-pointer';
+            });
+        }
+
+        function renderQuestions() {
+            updateQuestionControls();
+
+            if (!state.kit || state.kit.questions.length === 0) {
+                qChapterTitle.textContent = 'No Study Pack Generated Yet';
+                filteredCountLabel.textContent = '';
+                questionList.innerHTML = `
+                    <div class="bg-white border border-dashed border-gray-300 rounded-2xl p-10 text-center space-y-3">
+                        <p class="text-sm font-semibold text-slate-800">No scenario questions generated yet</p>
+                        <p class="text-xs text-slate-500 max-w-md mx-auto">Add your Gemini API key in Settings, then paste your notes or load a sample chapter to generate real-life application questions.</p>
+                        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                            <button type="button" data-empty-action="home" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-indigo-600 cursor-pointer">Go to Home</button>
+                            <button type="button" data-empty-action="sample" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer">Load Sample &amp; Generate</button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            qChapterTitle.textContent = state.kit.chapterTitle;
+            const q = state.searchQuery.toLowerCase().trim();
+            const filtered = state.kit.questions.filter(item => {
+                if (state.marksFilter !== 'All' && item.marks !== state.marksFilter) return false;
+                if (state.typeFilter !== 'All' && item.type !== state.typeFilter) return false;
+                if (q) {
+                    const hay = `${item.realLifeScenario} ${item.question} ${item.answer} ${item.explanation}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            filteredCountLabel.textContent = `Showing ${filtered.length} of ${state.kit.questions.length}`;
+
+            if (filtered.length === 0) {
+                questionList.innerHTML = `
+                    <div class="bg-white border border-dashed border-gray-300 rounded-2xl p-8 text-center">
+                        <p class="text-sm font-medium text-slate-700">No questions match your current filters.</p>
+                        <p class="text-xs text-slate-500 mt-1">Try resetting Marks or Question Type to "All".</p>
+                    </div>
+                `;
+                return;
+            }
+
+            questionList.innerHTML = filtered.map(item => {
+                const showAnswer = !state.selfTestMode || item.revealed;
+                const scenarioHtml = item.realLifeScenario
+                    ? `
+                        <div class="mb-3 p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                            <span class="block text-[10px] font-bold uppercase tracking-wider text-indigo-600 mb-1">Real-Life Scenario</span>
+                            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(item.realLifeScenario)}</p>
+                        </div>
+                    `
+                    : '';
+
+                const optionsHtml = item.options && item.options.length
+                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">${item.options.map(opt => `<div class="px-3 py-2 rounded-lg bg-[#F9FAFB] border border-gray-200 text-xs text-slate-700 font-medium">${escapeHtml(opt)}</div>`).join('')}</div>`
+                    : '';
+
+                const answerHtml = showAnswer
+                    ? `
+                        <div class="mt-4 pt-3.5 border-t border-gray-100 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">Answer &amp; Explanation</span>
+                                ${state.selfTestMode ? `<button type="button" data-toggle-answer="${item.id}" class="text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer no-print">Hide Answer</button>` : ''}
+                            </div>
+                            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-sm text-emerald-950 font-medium">
+                                ${formatBoldTerms(item.answer)}
+                            </div>
+                            <p class="text-sm text-slate-600 leading-relaxed">
+                                ${formatBoldTerms(item.explanation)}
+                            </p>
+                        </div>
+                    `
+                    : `
+                        <div class="mt-4 pt-3 border-t border-gray-100 no-print">
+                            <button type="button" data-toggle-answer="${item.id}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100 hover:bg-indigo-100 transition-colors cursor-pointer">
+                                Reveal Answer
+                            </button>
+                        </div>
+                    `;
+
+                return `
+                    <article class="bg-white border border-gray-200 rounded-2xl p-5 shadow-xs print-break-inside">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-slate-400">Q${item.id}</span>
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">${escapeHtml(item.marks)}</span>
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-gray-100 text-slate-600">${escapeHtml(item.type)}</span>
+                            </div>
+                            ${state.reviewedIds.has(item.id) ? '<span class="text-[11px] font-medium text-emerald-600">✓ Reviewed</span>' : ''}
+                        </div>
+                        ${scenarioHtml}
+                        <h3 class="text-sm sm:text-base font-semibold text-slate-900 leading-snug">${escapeHtml(item.question)}</h3>
+                        ${optionsHtml}
+                        ${answerHtml}
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // RENDER TAB 3: SUMMARY & CHEATSHEET
+        // =====================================================================
+        function renderCheatsheet() {
+            const hasKit = Boolean(state.kit);
+            printCheatsheetBtn.disabled = !hasKit;
+            cheatsheetEmpty.classList.toggle('hidden', hasKit);
+            cheatsheetContent.classList.toggle('hidden', !hasKit);
+            if (!hasKit) {
+                csChapterTitle.textContent = 'No Study Pack Generated Yet';
+                return;
+            }
+
+            csChapterTitle.textContent = state.kit.chapterTitle;
+
+            // Section 1: Structured Summary (Overview + Key Takeaways + Action Items)
+            const { overview, keyTakeaways, actionItems } = state.kit.summary;
+            summaryContainer.innerHTML = `
+                <div class="md:col-span-2 bg-white border border-gray-200 rounded-2xl p-5 shadow-xs space-y-2 print-break-inside">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-600">Chapter Overview</h4>
+                    <p class="text-sm text-slate-700 leading-relaxed">${formatBoldTerms(overview)}</p>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-xs space-y-2.5 print-break-inside">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800">Key Takeaways</h4>
+                    <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        ${keyTakeaways.map(pt => `<li>${formatBoldTerms(pt)}</li>`).join('')}
+                    </ul>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-xs space-y-2.5 print-break-inside">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700">Study &amp; Practice Action Items</h4>
+                    <ol class="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        ${actionItems.map(item => `<li>${formatBoldTerms(item)}</li>`).join('')}
+                    </ol>
+                </div>
+            `;
+
+            // Section 2: Formulas & Rules
+            if (state.kit.formulas.length) {
+                formulasContainer.innerHTML = state.kit.formulas.map(f => `
+                    <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-xs flex flex-col gap-2 print-break-inside">
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">${escapeHtml(f.title)}</p>
+                        <div class="p-2.5 rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs sm:text-sm overflow-x-auto">
+                            ${escapeHtml(f.expression)}
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(f.note)}</p>
+                    </div>
+                `).join('');
+            } else {
+                formulasContainer.innerHTML = `<p class="text-xs text-slate-500">No explicit formulas found in this passage.</p>`;
+            }
+
+            // Section 3: Keywords
+            keywordsTableBody.innerHTML = state.kit.keywords.map(k => `
+                <tr class="hover:bg-gray-50/80">
+                    <td class="py-3 px-4 font-semibold text-slate-900 align-top">${escapeHtml(k.term)}</td>
+                    <td class="py-3 px-4 text-slate-600 leading-relaxed">${escapeHtml(k.definition)}</td>
+                </tr>
+            `).join('');
+        }
+
+        // =====================================================================
+        // RENDER TAB 4: CLEAN AUTO-LAID-OUT MIND MAP (ROOT -> BRANCHES -> SUBTOPICS)
+        // =====================================================================
+        function setMindMapButtons(enabled) {
+            [mmZoomInBtn, mmZoomOutBtn, mmResetBtn, mmExpandAllBtn, mmCollapseAllBtn, mmPrintBtn].forEach(b => {
+                b.disabled = !enabled;
+            });
+        }
+
+        function buildMindMapHtml(mindMap) {
+            const branches = Array.isArray(mindMap.branches) ? mindMap.branches : [];
+            const branchColors = [
+                'bg-indigo-50 text-indigo-900 border-indigo-200 hover:bg-indigo-100',
+                'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100',
+                'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100',
+                'bg-sky-50 text-sky-900 border-sky-200 hover:bg-sky-100',
+                'bg-rose-50 text-rose-900 border-rose-200 hover:bg-rose-100',
+                'bg-violet-50 text-violet-900 border-violet-200 hover:bg-violet-100'
+            ];
+
+            const branchesHtml = branches.map((branch, bIdx) => {
+                const branchId = `branch-${bIdx}`;
+                const isCollapsed = state.collapsedNodes.has(branchId);
+                const subtopics = Array.isArray(branch.subtopics) ? branch.subtopics : [];
+                const colorCls = branchColors[bIdx % branchColors.length];
+
+                const subtopicsHtml = subtopics.length && !isCollapsed
+                    ? `
+                        <div class="flex flex-col justify-center gap-2 pl-12">
+                            ${subtopics.map((sub, sIdx) => `
+                                <div
+                                    data-mm-node="${branchId}-sub-${sIdx}"
+                                    class="mm-node border bg-white text-slate-700 border-slate-200 text-xs font-medium px-3 py-1.5 rounded-xl shadow-2xs max-w-[230px] leading-snug"
+                                >
+                                    ${escapeHtml(sub)}
+                                </div>
+                            `).join('')}
+                        </div>
+                    `
+                    : '';
+
+                const toggleBadge = subtopics.length
+                    ? `<span class="ml-2 inline-flex items-center justify-center w-4 h-4 rounded-full bg-white/90 text-slate-700 text-[10px] font-bold border border-black/10 shrink-0">${isCollapsed ? '+' : '−'}</span>`
+                    : '';
+
+                return `
+                    <div class="flex items-center">
+                        <div
+                            data-mm-node="${branchId}"
+                            ${subtopics.length ? `data-mm-toggle="${branchId}"` : ''}
+                            class="mm-node border font-semibold text-xs px-3.5 py-2 rounded-xl transition-colors select-none flex items-center max-w-[220px] leading-snug ${colorCls} ${subtopics.length ? 'cursor-pointer' : ''}"
+                        >
+                            <span>${escapeHtml(branch.topic)}</span>${toggleBadge}
+                        </div>
+                        ${subtopicsHtml}
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="flex items-center py-4 px-2">
+                    <div
+                        data-mm-node="root"
+                        class="mm-node bg-indigo-600 text-white border border-indigo-700 font-bold text-sm px-5 py-3 rounded-2xl shadow-sm select-none max-w-[220px] text-center leading-snug shrink-0"
+                    >
+                        ${escapeHtml(mindMap.root)}
+                    </div>
+                    <div class="flex flex-col justify-center gap-5 pl-14">
+                        ${branchesHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function drawMindMapConnectors() {
+            if (!state.kit || !state.kit.mindMap) return;
+            const stageRect = mindmapStage.getBoundingClientRect();
+            const scale = state.mapZoom || 1;
+            const w = mindmapTree.scrollWidth;
+            const h = mindmapTree.scrollHeight;
+            mindmapSvg.setAttribute('width', w);
+            mindmapSvg.setAttribute('height', h);
+
+            const paths = [];
+            const rootEl = mindmapTree.querySelector('[data-mm-node="root"]');
+            if (!rootEl) return;
+
+            const rRect = rootEl.getBoundingClientRect();
+            const rx = (rRect.right - stageRect.left) / scale;
+            const ry = (rRect.top + rRect.height / 2 - stageRect.top) / scale;
+
+            const branches = Array.isArray(state.kit.mindMap.branches) ? state.kit.mindMap.branches : [];
+            branches.forEach((branch, bIdx) => {
+                const branchId = `branch-${bIdx}`;
+                const branchEl = mindmapTree.querySelector(`[data-mm-node="${branchId}"]`);
+                if (!branchEl) return;
+
+                const bRect = branchEl.getBoundingClientRect();
+                const bxLeft = (bRect.left - stageRect.left) / scale;
+                const bxRight = (bRect.right - stageRect.left) / scale;
+                const by = (bRect.top + bRect.height / 2 - stageRect.top) / scale;
+                const cx1 = (rx + bxLeft) / 2;
+
+                paths.push(`<path d="M ${rx} ${ry} C ${cx1} ${ry}, ${cx1} ${by}, ${bxLeft} ${by}" fill="none" stroke="#94A3B8" stroke-width="1.8" />`);
+
+                if (state.collapsedNodes.has(branchId)) return;
+
+                const subtopics = Array.isArray(branch.subtopics) ? branch.subtopics : [];
+                subtopics.forEach((_, sIdx) => {
+                    const subEl = mindmapTree.querySelector(`[data-mm-node="${branchId}-sub-${sIdx}"]`);
+                    if (!subEl) return;
+                    const sRect = subEl.getBoundingClientRect();
+                    const sx = (sRect.left - stageRect.left) / scale;
+                    const sy = (sRect.top + sRect.height / 2 - stageRect.top) / scale;
+                    const cx2 = (bxRight + sx) / 2;
+                    paths.push(`<path d="M ${bxRight} ${by} C ${cx2} ${by}, ${cx2} ${sy}, ${sx} ${sy}" fill="none" stroke="#CBD5E1" stroke-width="1.5" />`);
+                });
+            });
+
+            mindmapSvg.innerHTML = paths.join('');
+        }
+
+        function renderMindMap() {
+            const hasMap = Boolean(state.kit && state.kit.mindMap && state.kit.mindMap.branches.length);
+            setMindMapButtons(hasMap);
+            mindmapEmpty.classList.toggle('hidden', hasMap);
+            mindmapViewport.classList.toggle('hidden', !hasMap);
+            if (!hasMap) {
+                mmChapterTitle.textContent = 'No Study Pack Generated Yet';
+                return;
+            }
+
+            mmChapterTitle.textContent = state.kit.chapterTitle;
+            mindmapStage.style.transform = `scale(${state.mapZoom})`;
+            mindmapTree.innerHTML = buildMindMapHtml(state.kit.mindMap);
+            requestAnimationFrame(() => drawMindMapConnectors());
+        }
+
+        // =====================================================================
+        // EVENT LISTENERS (DELEGATED & CLEAN)
+        // =====================================================================
+        document.addEventListener('click', (e) => {
+            const tabBtn = e.target.closest('[data-tab]');
+            if (tabBtn) {
+                switchTab(tabBtn.dataset.tab);
+                return;
+            }
+
+            const emptyAction = e.target.closest('[data-empty-action]');
+            if (emptyAction) {
+                if (emptyAction.dataset.emptyAction === 'home') {
+                    switchTab('home');
+                } else if (emptyAction.dataset.emptyAction === 'sample') {
+                    notesInput.value = SAMPLE_CHAPTERS.pointers;
+                    updateWordCount();
+                    switchTab('home');
+                    handleGenerate();
+                }
+                return;
+            }
+
+            const sampleBtn = e.target.closest('.sample-btn');
+            if (sampleBtn) {
+                const key = sampleBtn.dataset.sample;
+                if (SAMPLE_CHAPTERS[key]) {
+                    notesInput.value = SAMPLE_CHAPTERS[key];
+                    updateWordCount();
+                    setHomeNotice(null);
+                    showToast('Sample chapter loaded — click Generate!');
+                }
+                return;
+            }
+
+            const toggleAnsBtn = e.target.closest('[data-toggle-answer]');
+            if (toggleAnsBtn && state.kit) {
+                const id = Number(toggleAnsBtn.dataset.toggleAnswer);
+                const qObj = state.kit.questions.find(q => q.id === id);
+                if (qObj) {
+                    qObj.revealed = !qObj.revealed;
+                    if (qObj.revealed) state.reviewedIds.add(id);
+                    renderQuestions();
+                }
+                return;
+            }
+
+            const mmToggle = e.target.closest('[data-mm-toggle]');
+            if (mmToggle) {
+                const nodeId = mmToggle.dataset.mmToggle;
+                if (state.collapsedNodes.has(nodeId)) state.collapsedNodes.delete(nodeId);
+                else state.collapsedNodes.add(nodeId);
+                renderMindMap();
+            }
+        });
+
+        // Home Controls
+        notesInput.addEventListener('input', updateWordCount);
+        clearNotesBtn.addEventListener('click', () => {
+            notesInput.value = '';
+            updateWordCount();
+            setHomeNotice(null);
+        });
+        generateBtn.addEventListener('click', handleGenerate);
+
+        // Image Upload, Drag/Drop & Paste
+        browseImageBtn.addEventListener('click', () => imageFileInput.click());
+        imageFileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]);
+        });
+        removeImageBtn.addEventListener('click', clearImage);
+        imageDropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            imageDropZone.classList.add('border-indigo-500', 'bg-indigo-50/50');
+        });
+        imageDropZone.addEventListener('dragleave', () => {
+            imageDropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+        });
+        imageDropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            imageDropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
+        });
+        document.addEventListener('paste', (e) => {
+            if (state.activeTab !== 'home') return;
+            const items = e.clipboardData?.items;
+            if (!items) return;
+            for (const item of items) {
+                if (item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    if (file) handleImageFile(file);
+                    break;
+                }
+            }
+        });
+
+        // Questions Filters & Controls
+        qSearchInput.addEventListener('input', (e) => {
+            state.searchQuery = e.target.value;
+            renderQuestions();
+        });
+        qTypeSelect.addEventListener('change', (e) => {
+            state.typeFilter = e.target.value;
+            renderQuestions();
+        });
+        marksPills.forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.marksFilter = btn.dataset.marks;
+                renderQuestions();
+            });
+        });
+        selfTestToggle.addEventListener('change', () => {
+            state.selfTestMode = selfTestToggle.checked;
+            if (state.kit) {
+                state.kit.questions.forEach(q => {
+                    q.revealed = !state.selfTestMode;
+                    if (!state.selfTestMode) state.reviewedIds.add(q.id);
+                });
+                renderQuestions();
+            }
+        });
+        revealAllBtn.addEventListener('click', () => {
+            if (!state.kit) return;
+            state.kit.questions.forEach(q => {
+                q.revealed = true;
+                state.reviewedIds.add(q.id);
+            });
+            renderQuestions();
+        });
+        hideAllBtn.addEventListener('click', () => {
+            if (!state.kit) return;
+            state.selfTestMode = true;
+            selfTestToggle.checked = true;
+            state.kit.questions.forEach(q => { q.revealed = false; });
+            renderQuestions();
+        });
+        printQuestionsBtn.addEventListener('click', () => window.print());
+        printCheatsheetBtn.addEventListener('click', () => window.print());
+
+        // Mind Map Toolbar
+        mmZoomInBtn.addEventListener('click', () => {
+            state.mapZoom = Math.min(1.6, +(state.mapZoom + 0.15).toFixed(2));
+            renderMindMap();
+        });
+        mmZoomOutBtn.addEventListener('click', () => {
+            state.mapZoom = Math.max(0.55, +(state.mapZoom - 0.15).toFixed(2));
+            renderMindMap();
+        });
+        mmResetBtn.addEventListener('click', () => {
+            state.mapZoom = 1;
+            renderMindMap();
+        });
+        mmExpandAllBtn.addEventListener('click', () => {
+            state.collapsedNodes.clear();
+            renderMindMap();
+        });
+        mmCollapseAllBtn.addEventListener('click', () => {
+            if (!state.kit?.mindMap?.branches) return;
+            state.collapsedNodes.clear();
+            state.kit.mindMap.branches.forEach((_, idx) => {
+                state.collapsedNodes.add(`branch-${idx}`);
+            });
+            renderMindMap();
+        });
+        mmPrintBtn.addEventListener('click', () => window.print());
+        window.addEventListener('resize', () => {
+            if (state.activeTab === 'mindmap' && state.kit) {
+                drawMindMapConnectors();
+            }
+        });
+
+        // Settings Modal
+        function openSettings() {
+            apiKeyInput.value = getApiKey();
+            updateEngineBadges();
+            settingsModal.classList.remove('hidden');
+            settingsModal.classList.add('flex');
+        }
+        function closeSettings() {
+            settingsModal.classList.add('hidden');
+            settingsModal.classList.remove('flex');
+        }
+        openSettingsBtn.addEventListener('click', openSettings);
+        closeSettingsBtn.addEventListener('click', closeSettings);
+        cancelSettingsBtn.addEventListener('click', closeSettings);
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) closeSettings();
+        });
+        saveSettingsBtn.addEventListener('click', () => {
+            saveApiKey(apiKeyInput.value.trim());
+            updateEngineBadges();
+            closeSettings();
+            setHomeNotice(null);
+            showToast(getApiKey() ? 'Gemini API key saved!' : 'API key cleared');
+        });
+        clearApiKeyBtn.addEventListener('click', () => {
+            apiKeyInput.value = '';
+            saveApiKey('');
+            updateEngineBadges();
+            showToast('API key cleared');
+        });
+
+        // Initial Setup
+        updateWordCount();
+        updateEngineBadges();
+        renderQuestions();
+        renderCheatsheet();
+        renderMindMap();
+    });
+    </script>
+</body>
+</html>
